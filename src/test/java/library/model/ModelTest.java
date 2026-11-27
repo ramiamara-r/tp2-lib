@@ -1,0 +1,20 @@
+package library.model;
+import org.junit.jupiter.api.*; import java.time.LocalDate; import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+class ModelTest {
+ private static final LocalDate DAY=LocalDate.of(2026,10,1);
+ private Author author; private Book book; private Copy copy; private Member student;
+ @BeforeEach void setUp(){author=new Author("First author");book=new Book("978-0-00-000001-1","Software Engineering",2016,author);copy=new Copy("C-001",book);student=new StudentMember("M-01","Student 1","s1@example.org","L3");}
+ @Test void bookAndAuthorKnowEachOther(){assertTrue(book.getAuthors().contains(author));assertTrue(author.getBooks().contains(book));}
+ @Test void newCopyIsAvailableAndRegistered(){assertTrue(copy.isAvailable());assertTrue(book.getCopies().contains(copy));assertEquals(1,book.availableCopies());}
+ @Test void borrowingLinksLoanAndChangesCopyStatus(){Loan loan=student.borrow(copy,DAY);assertSame(loan,student.getLoans().get(0));assertSame(loan,copy.getCurrentLoan());assertEquals(CopyStatus.BORROWED,copy.getStatus());assertFalse(copy.isAvailable());}
+ @Test void studentCanBorrowFiveButNotSix(){for(int i=0;i<5;i++)student.borrow(new Copy("S-"+i,book),DAY);assertThrows(IllegalStateException.class,()->student.borrow(new Copy("S-6",book),DAY));}
+ @Test void teacherCanBorrowTen(){Member teacher=new TeacherMember("T-01","Teacher","t@example.org","CS");for(int i=0;i<10;i++)teacher.borrow(new Copy("T-"+i,book),DAY);assertEquals(10,teacher.getLoans().size());assertThrows(IllegalStateException.class,()->teacher.borrow(new Copy("T-10",book),DAY));}
+ @Test void aCopyCannotBeBorrowedTwice(){student.borrow(copy,DAY);Member other=new StudentMember("M-02","Student 2","s2@example.org","L3");assertThrows(IllegalStateException.class,()->other.borrow(copy,DAY));}
+ @Test void closingLoanRestoresAvailabilityAndKeepsHistory(){Loan loan=student.borrow(copy,DAY);loan.close(DAY.plusDays(3));assertTrue(copy.isAvailable());assertNull(copy.getCurrentLoan());assertEquals(1,copy.getLoans().size());assertTrue(loan.isClosed());}
+ @Test void loanIsLateOnlyAfterDueDate(){Loan loan=student.borrow(copy,DAY);assertFalse(loan.isLate(DAY.plusDays(14)));assertTrue(loan.isLate(DAY.plusDays(15)));}
+ @Test void collectionGettersAreUnmodifiable(){assertThrows(UnsupportedOperationException.class,()->book.getAuthors().clear());assertThrows(UnsupportedOperationException.class,()->author.getBooks().clear());assertThrows(UnsupportedOperationException.class,()->book.getCopies().clear());assertThrows(UnsupportedOperationException.class,()->student.getLoans().clear());assertThrows(UnsupportedOperationException.class,()->copy.getLoans().clear());}
+ @Test void reservationsAreRegisteredAndOldestComesFirst(){Member teacher=new TeacherMember("T-01","Teacher","t@example.org","CS");Reservation later=teacher.reserve(book,DAY.plusDays(3));Reservation earlier=student.reserve(book,DAY.plusDays(1));assertSame(earlier,book.firstReservation());assertTrue(book.getReservations().contains(later));assertTrue(student.getReservations().contains(earlier));}
+ @Test void onlyAvailableCopyCanBeMarkedLost(){copy.markLost();assertEquals(CopyStatus.LOST,copy.getStatus());assertThrows(IllegalStateException.class,()->copy.markLost());Copy borrowed=new Copy("C-002",book);student.borrow(borrowed,DAY);assertThrows(IllegalStateException.class,borrowed::markLost);}
+ @Test void partECompleteObjectSituation(){Author second=new Author("Second author");book.addAuthor(second);Copy c1=copy;Copy c2=new Copy("C-002",book);Loan l1=student.borrow(c1,DAY);Loan l2=student.borrow(c2,DAY);Member teacher=new TeacherMember("T-01","Teacher 1","t@example.org","Computer Science");Reservation reservation=teacher.reserve(book,DAY.plusDays(1));assertEquals(2,book.getAuthors().size());assertTrue(second.getBooks().contains(book));assertEquals(2,book.getCopies().size());assertSame(l1,c1.getCurrentLoan());assertSame(l2,c2.getCurrentLoan());assertEquals(2,student.getLoans().size());assertSame(reservation,book.firstReservation());assertSame(book,reservation.getBook());assertSame(teacher,reservation.getMember());}
+}
