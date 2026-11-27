@@ -1,54 +1,84 @@
 @startuml
 skinparam classAttributeIconSize 0
 hide circle
-abstract class Member { - memberNumber : String
-- name : String
-- email : String
-- loans : List<Loan>
-- reservations : List<Reservation>
-+ {abstract} maxLoans() : int
-+ canBorrow() : boolean
-+ borrow(copy : Copy, startDate : LocalDate) : Loan
-+ reserve(book : Book, date : LocalDate) : Reservation
-+ getLoans() : List<Loan>
-+ getReservations() : List<Reservation> }
-class StudentMember { - level : String
-+ maxLoans() : int }
-class TeacherMember { - department : String
-+ maxLoans() : int }
-class Loan { - loanDate : LocalDate
-- dueDate : LocalDate
-- returnDate : LocalDate
-+ close(date : LocalDate) : void
-+ isLate(today : LocalDate) : boolean
-+ isClosed() : boolean }
-class Copy { - inventoryNumber : String
-- status : CopyStatus
-- loans : List<Loan>
-+ isAvailable() : boolean
-+ getCurrentLoan() : Loan
-+ markLost() : void }
-class Book { - isbn : String
-- title : String
-- year : int
-- authors : List<Author>
-- copies : List<Copy>
-- reservations : List<Reservation>
-+ addAuthor(author : Author) : void
-+ availableCopies() : int
-+ firstReservation() : Reservation }
-class Reservation { - date : LocalDate }
-class Author { - name : String
-- books : List<Book> }
-enum CopyStatus { AVAILABLE
-BORROWED
-LOST }
+
+abstract class Member {
+    - memberNumber : String
+    - name : String
+    - email : String
+    - loans : List<Loan>
+    - reservations : List<Reservation>
+    + {abstract} maxLoans() : int
+    + canBorrow() : boolean
+    + borrow(copy : Copy, startDate : LocalDate) : Loan
+    + reserve(book : Book, date : LocalDate) : Reservation
+    + getLoans() : List<Loan>
+    + getReservations() : List<Reservation>
+}
+
+class StudentMember {
+    - level : String
+    + maxLoans() : int
+}
+
+class TeacherMember {
+    - department : String
+    + maxLoans() : int
+}
+
+class Loan {
+    - loanDate : LocalDate
+    - dueDate : LocalDate
+    - returnDate : LocalDate
+    + close(date : LocalDate) : void
+    + isLate(today : LocalDate) : boolean
+    + isClosed() : boolean
+}
+
+class Copy {
+    - inventoryNumber : String
+    - status : CopyStatus
+    - loans : List<Loan>
+    + isAvailable() : boolean
+    + getCurrentLoan() : Loan
+    + markLost() : void
+}
+
+class Book {
+    - isbn : String
+    - title : String
+    - year : int
+    - authors : List<Author>
+    - copies : List<Copy>
+    - reservations : List<Reservation>
+    + addAuthor(author : Author) : void
+    + availableCopies() : int
+    + firstReservation() : Reservation
+}
+
+class Reservation {
+    - date : LocalDate
+}
+
+class Author {
+    - name : String
+    - books : List<Book>
+}
+
+enum CopyStatus {
+    AVAILABLE
+    BORROWED
+    LOST
+}
+
 Member <|-- StudentMember
 Member <|-- TeacherMember
+
 Member "member 1" <--> "loans 0..*" Loan
 Loan "loans 0..*" <--> "copy 1" Copy
 Member "member 1" <--> "reservations 0..*" Reservation
 Reservation "reservations 0..*" <--> "book 1" Book
 Book "book 1" <--> "copies 0..*" Copy
 Book "books 1..*" <--> "authors 1..*" Author
+
 @enduml
